@@ -1,6 +1,3 @@
-# -*- coding: utf-8 -*-
-
-
 message1 = '\r'.join([
     'MSH|^~\&|MegaReg|XYZHospC|SuperOE|XYZImgCtr|20060529090131-0500||ADT^A01^ADT_A01|01052901|P|2.5',
     'EVN||200605290901||||200605290900',

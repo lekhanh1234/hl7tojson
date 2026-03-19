@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import json
 from unittest import TestCase
 from hl7tojson import parser
