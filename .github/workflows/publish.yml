@@ -1,0 +1,78 @@
+name: Publish to PyPI
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv pip install --system -r requirements.txt twine wheel
+
+      - name: Run tests
+        run: uv run python -m unittest
+
+      - name: Bump patch version
+        id: bump
+        run: |
+          python - <<'EOF'
+          import re, sys, os
+
+          with open("setup.py") as f:
+              content = f.read()
+
+          match = re.search(r'version=["\'](\d+)\.(\d+)\.(\d+)["\']', content)
+          if not match:
+              sys.exit("Could not find version in setup.py")
+
+          major, minor, patch = int(match.group(1)), int(match.group(2)), int(match.group(3))
+          new_version = f"{major}.{minor}.{patch + 1}"
+          new_content = re.sub(
+              r'(version=["\'])\d+\.\d+\.\d+(["\'])',
+              rf'\g<1>{new_version}\g<2>',
+              content
+          )
+
+          with open("setup.py", "w") as f:
+              f.write(new_content)
+
+          print(f"Bumped version to {new_version}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"new_version={new_version}\n")
+          EOF
+
+      - name: Build package
+        run: uv run python setup.py sdist bdist_wheel
+
+      - name: Publish to PyPI
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: twine upload dist/*
+
+      - name: Commit and push version bump
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add setup.py
+          git commit -m "chore: bump version to ${{ steps.bump.outputs.new_version }} [skip ci]"
+          git push origin master
