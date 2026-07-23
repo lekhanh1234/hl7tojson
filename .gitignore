@@ -6,3 +6,6 @@ env/
 *.pyc
 *.egg-info/
 *.egg
+
+# Superpowers process docs (specs/plans) are kept local, not published in this repo
+docs/superpowers/
