@@ -34,10 +34,15 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install wheel
-      - name: Build wheel
-        run: python setup.py bdist_wheel --dist-dir dist
+      - name: Build sdist and wheel
+        run: python setup.py sdist bdist_wheel --dist-dir dist
       - name: Install wheel into a clean environment and smoke test
         run: |
-          python -m venv /tmp/smoke-env
-          /tmp/smoke-env/bin/pip install dist/*.whl
-          /tmp/smoke-env/bin/python scripts/verify_package.py
+          python -m venv /tmp/smoke-env-wheel
+          /tmp/smoke-env-wheel/bin/pip install dist/*.whl
+          /tmp/smoke-env-wheel/bin/python scripts/verify_package.py
+      - name: Install sdist into a clean environment and smoke test
+        run: |
+          python -m venv /tmp/smoke-env-sdist
+          /tmp/smoke-env-sdist/bin/pip install dist/*.tar.gz
+          /tmp/smoke-env-sdist/bin/python scripts/verify_package.py
